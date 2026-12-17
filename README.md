@@ -1,6 +1,6 @@
 # 🌐 SmartTranslator
 
-A small language-detection + translation app built with **LangChain** and **Mistral AI**.
+A small language-detection + translation app built with **LangChain** and **Google Gemini**.
 Paste text in any language and it will (1) detect the language and (2) translate it to English — both at the same time.
 
 It ships with two front-ends:
@@ -24,7 +24,7 @@ input text ──┬──────┤                                    ├
         RunnableParallel
 ```
 
-1. **Model** — `ChatMistralAI(model_name="mistral-small-2506")` is the LLM used for both tasks.
+1. **Model** — `ChatGoogleGenerativeAI(model="gemini-2.5-flash-lite")` is the LLM used for both tasks.
 2. **Detection chain** — `detect_prompt | model | parser`. A tightly-scoped system prompt tells the model to reply with *only* the language name (e.g. `Hindi`, `French`), no explanation.
 3. **Translation chain** — `translation_prompt | model | parser`. A second system prompt tells the model to return *only* the raw English translation, no commentary.
 4. **`RunnableParallel`** — runs both chains concurrently and returns a dict:
@@ -52,14 +52,14 @@ A styled Streamlit page:
 pip install -r requirements.txt
 ```
 
-### 2. Add your Mistral API key
+### 2. Add your Google API key
 Create a `.env` file in the project root:
 ```
-MISTRAL_API_KEY="your-mistral-api-key-here"
+GOOGLE_API_KEY="your-google-api-key-here"
 ```
-`load_dotenv()` reads this at startup, and `langchain-mistralai` picks up `MISTRAL_API_KEY` automatically.
+`load_dotenv()` reads this at startup, and `langchain-google-genai` picks up `GOOGLE_API_KEY` automatically.
 
-Get a key from the [Mistral console](https://console.mistral.ai/).
+Get a key from the [Google AI Studio](https://aistudio.google.com/apikey).
 
 ### 3. Run
 
@@ -88,7 +88,7 @@ smarttranslator/
 ├── main.py           # CLI version
 ├── app.py            # Streamlit web version
 ├── requirements.txt  # dependencies
-├── .env              # MISTRAL_API_KEY (not committed)
+├── .env              # GOOGLE_API_KEY (not committed)
 └── README.md
 ```
 
