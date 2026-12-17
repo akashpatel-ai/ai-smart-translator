@@ -6,6 +6,10 @@ langchain-community
 # Mistral
 langchain-mistralai
 
+# Google Gemini
+google-generativeai
+langchain-google-genai
+
 # Environment Variables
 python-dotenv
 

@@ -1,8 +1,9 @@
 from dotenv import load_dotenv
+
 load_dotenv()
 
 import streamlit as st
-from langchain_mistralai import ChatMistralAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableParallel
@@ -15,7 +16,8 @@ st.set_page_config(
 )
 
 # ── Custom CSS ────────────────────────────────────────────
-st.markdown("""
+st.markdown(
+    """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@500;700&display=swap');
 
@@ -182,55 +184,74 @@ html, body, [class*="css"] {
     width: auto !important;
 }
 </style>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
 
 # ── Session state ─────────────────────────────────────────
 if "history" not in st.session_state:
     st.session_state.history = []  # temporary in-session memory
 
+
 # ── LangChain setup ───────────────────────────────────────
 @st.cache_resource
 def get_chain():
-    model  = ChatMistralAI(model_name="mistral-small-2506")
+    model = ChatGoogleGenerativeAI(model="gemini-2.5-flash-lite")
     parser = StrOutputParser()
 
-    detect_prompt = ChatPromptTemplate.from_messages([
-        ("system", """You are a language detection tool.
+    detect_prompt = ChatPromptTemplate.from_messages(
+        [
+            (
+                "system",
+                """You are a language detection tool.
 Your ONLY job is to identify the language of the given text.
 Rules:
 - Reply with ONLY the language name. Example: Hindi, Gujarati, French, Spanish
 - Do NOT translate
 - Do NOT explain
 - Do NOT add punctuation or extra words
-- Just one word: the language name"""),
-        ("human", "{text}")
-    ])
+- Just one word: the language name""",
+            ),
+            ("human", "{text}"),
+        ]
+    )
 
-    translation_prompt = ChatPromptTemplate.from_messages([
-        ("system", """You are a translation tool.
+    translation_prompt = ChatPromptTemplate.from_messages(
+        [
+            (
+                "system",
+                """You are a translation tool.
 Your ONLY job is to translate the given text to English.
 Rules:
 - Reply with ONLY the translated English text
 - Do NOT explain the translation
 - Do NOT add notes or comments
 - Do NOT say "Here is the translation" or anything like that
-- Just return the raw translated text and nothing else"""),
-        ("human", "{text}")
-    ])
+- Just return the raw translated text and nothing else""",
+            ),
+            ("human", "{text}"),
+        ]
+    )
 
-    detect_chain    = detect_prompt    | model | parser
+    detect_chain = detect_prompt | model | parser
     translate_chain = translation_prompt | model | parser
 
-    return RunnableParallel({
-        "language"  : detect_chain,
-        "translated": translate_chain,
-    })
+    return RunnableParallel(
+        {
+            "language": detect_chain,
+            "translated": translate_chain,
+        }
+    )
+
 
 chain = get_chain()
 
 # ── Hero ──────────────────────────────────────────────────
 st.markdown('<div class="hero-title">🌐 Language AI</div>', unsafe_allow_html=True)
-st.markdown('<div class="hero-sub">Paste any text — detect the language and translate it to English instantly.</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="hero-sub">Paste any text — detect the language and translate it to English instantly.</div>',
+    unsafe_allow_html=True,
+)
 
 # ── Input ─────────────────────────────────────────────────
 query = st.text_area(
@@ -250,34 +271,43 @@ if translate_clicked:
         with st.spinner("Detecting & translating..."):
             result = chain.invoke({"text": query})
 
-        language   = result["language"]
+        language = result["language"]
         translated = result["translated"]
 
         # Save to session memory
-        st.session_state.history.insert(0, {
-            "input"     : query,
-            "language"  : language,
-            "translated": translated,
-        })
+        st.session_state.history.insert(
+            0,
+            {
+                "input": query,
+                "language": language,
+                "translated": translated,
+            },
+        )
 
         # ── Results ───────────────────────────────────────
         col1, col2 = st.columns([1, 2])
 
         with col1:
-            st.markdown(f"""
+            st.markdown(
+                f"""
             <div class="result-card">
                 <div class="result-label">Detected Language</div>
                 <div class="lang-badge">{language}</div>
             </div>
-            """, unsafe_allow_html=True)
+            """,
+                unsafe_allow_html=True,
+            )
 
         with col2:
-            st.markdown(f"""
+            st.markdown(
+                f"""
             <div class="result-card">
                 <div class="result-label">English Translation</div>
                 <div class="translated-text">{translated}</div>
             </div>
-            """, unsafe_allow_html=True)
+            """,
+                unsafe_allow_html=True,
+            )
 
 # ── History ───────────────────────────────────────────────
 if st.session_state.history:
@@ -285,7 +315,9 @@ if st.session_state.history:
 
     h_col1, h_col2 = st.columns([3, 1])
     with h_col1:
-        st.markdown('<div class="history-header">⏱ This session</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="history-header">⏱ This session</div>', unsafe_allow_html=True
+        )
     with h_col2:
         if st.button("Clear", key="clear"):
             st.session_state.history = []
@@ -293,9 +325,12 @@ if st.session_state.history:
 
     for item in st.session_state.history:
         preview = item["input"][:60] + ("..." if len(item["input"]) > 60 else "")
-        st.markdown(f"""
+        st.markdown(
+            f"""
         <div class="history-item">
             <div class="history-input">"{preview}"</div>
             <div class="history-meta">{item['language']} → {item['translated'][:80]}{'...' if len(item['translated']) > 80 else ''}</div>
         </div>
-        """, unsafe_allow_html=True)
+        """,
+            unsafe_allow_html=True,
+        )
